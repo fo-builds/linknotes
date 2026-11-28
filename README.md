@@ -1,30 +1,20 @@
 # LinkNotes
 
-Paste any web link. Get clean article text plus AI study notes: a 5-point summary,
-key terms with definitions, and exam-style questions with model answers.
-
-Built for students who read a lot and retain little: it turns reading time into
-revision material in one step.
-
-## Why it exists
-Competitive-exam students read hundreds of articles a month and lose most of it.
-Copy-paste summarizers stop at a summary. LinkNotes reads the page, strips the
-clutter, and returns structured notes in exam-answer shape, so every article
-becomes reusable study material.
+Paste any article link, get study notes back: a summary, key terms, and exam-style questions with model answers. Built for competitive-exam learners (UPSC-style), where reading one long article fast matters.
 
 ## How it works
-- Article extraction: readability-based, works on most news/blog pages.
-- Notes: LLM (OpenRouter-compatible free models) when a key is set; a fully
-  offline extractive fallback otherwise, so the demo always works.
-- One Flask app, no database, stateless by design.
+1. You paste a URL.
+2. LinkNotes fetches and extracts the clean article text (readability-based, citation noise stripped).
+3. It generates study notes via a free keyless AI endpoint, with a fully offline extractive fallback (sentence-ranked) when AI is unavailable.
+4. The web app shows the notes and lets you download them.
 
 ## Run it
 ```
 pip install -r requirements.txt
-python app.py            # http://localhost:8080
+python app.py        # Flask app on :5000
 ```
-Optional: `cp .env.example .env` and set OPENROUTER_API_KEY for AI notes.
 
-## Roadmap
-- Batch mode: paste multiple links, get one revision sheet.
-- Recall mode: generate MCQs from the notes for spaced repetition.
+## Stack
+Python, Flask, requests, BeautifulSoup + readability, ffmpeg-free: no other services, no API keys, no accounts.
+
+Built for the Global AI Builder's Challenge (Nov 2026).
