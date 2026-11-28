@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkNotes - turn any link into study notes</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#1a1a2e}
+ h1{font-size:1.6rem}
+ form{display:flex;gap:.5rem}
+ input{flex:1;padding:.7rem;border:1px solid #ccc;border-radius:8px;font-size:1rem}
+ button{padding:.7rem 1.2rem;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-size:1rem;cursor:pointer}
+ #out{white-space:pre-wrap;background:#f5f5ff;border:1px solid #e0e0ff;border-radius:8px;padding:1rem;margin-top:1rem}
+ .tag{font-size:.8rem;color:#666}
+</style>
+</head>
+<body>
+<h1>LinkNotes</h1>
+<p>Paste a link. Get clean text, a summary, key terms, and exam-style questions.</p>
+<form id="f">
+ <input id="url" name="url" placeholder="https://example.com/article" required>
+ <button>Solve it</button>
+</form>
+<div class="tag" id="meta"></div>
+<div id="out" hidden></div>
+<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = document.getElementById('out'); out.hidden = false;
+  out.textContent = 'Reading the link...';
+  const r = await fetch('/notes', {method:'POST', body:new FormData(e.target)});
+  const j = await r.json();
+  if (j.error) { out.textContent = j.error; return; }
+  document.getElementById('meta').textContent = `${j.title} - ${j.words} words - notes via ${j.mode}`;
+  out.textContent = j.notes;
+});
+</script>
+</body>
+</html>
