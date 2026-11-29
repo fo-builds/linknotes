@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 from readability import Document
 
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Fo/1.0"}
-GEMMA_MODEL = "google/gemma-3-27b-it:free"
+GEMMA_MODEL = "google/gemma-3-27b-it"  # :free variants retired on OpenRouter (verified 29 Nov); paid slug live
 
 def fetch(url: str) -> tuple[str, str]:
     r = requests.get(url, headers=UA, timeout=20)
