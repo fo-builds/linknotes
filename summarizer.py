@@ -1,10 +1,12 @@
 """Extract clean article text and produce study notes.
 
-Works in two modes:
- - LLM mode: calls an OpenRouter-compatible chat endpoint (free models) when
-   OPENROUTER_API_KEY is set.
+Three modes, in order:
+ - Gemma mode: calls an OpenAI-compatible chat endpoint (OpenRouter) with a
+   Gemma model. Works with a server-side key (OPENROUTER_API_KEY) or a key the
+   user supplies in the UI (BYOK, never stored server-side).
+ - Keyless AI mode: Pollinations text API, no key needed.
  - Offline mode: extractive fallback (frequency-scored sentences) so the app
-   always produces working results, no key needed.
+   always produces working results.
 """
 import os, re, requests
 from collections import Counter
@@ -12,6 +14,7 @@ from bs4 import BeautifulSoup
 from readability import Document
 
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Fo/1.0"}
+GEMMA_MODEL = "google/gemma-3-27b-it:free"
 
 def fetch(url: str) -> tuple[str, str]:
     r = requests.get(url, headers=UA, timeout=20)
@@ -48,6 +51,36 @@ def extractive_summary(text: str, n: int = 5) -> list[str]:
     top = sorted(sorted(scored, reverse=True)[:n], key=lambda t: t[1])
     return [s for _, _, s in top]
 
+def build_prompt(title: str, text: str) -> str:
+    return (
+        "You turn any article into concise study notes for a competitive-exam student.\n"
+        f"Article title: {title}\n\n{text[:6000]}\n\n"
+        "Return exactly this shape:\n"
+        "SUMMARY: 5 bullet points\n"
+        "KEY TERMS: 5 terms with one-line definitions\n"
+        "EXAM QUESTIONS: 3 short-answer questions with model answers\n"
+        "LESSON: one line on how a reader can apply this"
+    )
+
+def _gemma(prompt: str, api_key: str | None, model: str = GEMMA_MODEL) -> str | None:
+    """Gemma via an OpenAI-compatible endpoint (OpenRouter)."""
+    key = api_key or os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        return None
+    try:
+        r = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json={"model": model, "messages": [{"role": "user", "content": prompt}]},
+            timeout=120)
+        r.raise_for_status()
+        out = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "")
+        if out and len(out) > 120:
+            return out
+    except Exception:
+        pass
+    return None
+
 def _ai(prompt: str) -> str | None:
     # Free, keyless AI path (Pollinations text API); falls back silently.
     try:
@@ -61,16 +94,11 @@ def _ai(prompt: str) -> str | None:
         pass
     return None
 
-def study_notes(title: str, text: str) -> dict:
-    prompt = (
-        "You turn any article into concise study notes for a competitive-exam student.\n"
-        f"Article title: {title}\n\n{text[:6000]}\n\n"
-        "Return exactly this shape:\n"
-        "SUMMARY: 5 bullet points\n"
-        "KEY TERMS: 5 terms with one-line definitions\n"
-        "EXAM QUESTIONS: 3 short-answer questions with model answers\n"
-        "LESSON: one line on how a reader can apply this"
-    )
+def study_notes(title: str, text: str, api_key: str | None = None) -> dict:
+    prompt = build_prompt(title, text)
+    out = _gemma(prompt, api_key)
+    if out:
+        return {"mode": "gemma", "notes": out}
     out = _ai(prompt)
     if out:
         return {"mode": "ai", "notes": out}
